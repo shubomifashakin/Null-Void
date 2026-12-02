@@ -123,7 +123,10 @@ export default function Page() {
       >
         <Frame>
           <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
-            <polygon points="50,6 96,88 4,88" style={{ fill: "var(--nv-shape-fill-solid)" }} />
+            <polygon
+              points="50,6 96,88 4,88"
+              style={{ fill: "var(--nv-shape-fill-solid)" }}
+            />
           </svg>
         </Frame>
       </div>
@@ -138,7 +141,12 @@ export default function Page() {
       >
         <Frame>
           <svg width="128" height="108" viewBox="0 0 128 108" fill="none">
-            <circle cx="42" cy="54" r="38" style={{ fill: "var(--nv-shape-fill-solid)" }} />
+            <circle
+              cx="42"
+              cy="54"
+              r="38"
+              style={{ fill: "var(--nv-shape-fill-solid)" }}
+            />
             <circle
               cx="86"
               cy="54"
@@ -189,7 +197,7 @@ export default function Page() {
         />
 
         <p
-          className="text-[15px] leading-relaxed max-w-[272px] mx-auto mb-10"
+          className="text-[15px] leading-relaxed max-w-68 mx-auto mb-10"
           style={{
             color: "var(--nv-fg-muted)",
             animation: "fadeUp 550ms cubic-bezier(0.23,1,0.32,1) 170ms both",
