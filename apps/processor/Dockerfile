@@ -15,10 +15,10 @@ COPY apps/processor/proto ./apps/processor/proto
 COPY apps/processor/src ./apps/processor/src
 
 # Install dependencies
-RUN npm install
+RUN npm ci --workspace=processor --workspace=@null-void/shared
 
 # Build shared first
-RUN cd shared && npm run build
+RUN npm run build:shared
 
 # Generate protos and build processor
 WORKDIR /app/apps/processor
@@ -28,23 +28,23 @@ RUN npm run build
 # Production stage
 FROM node:24-slim
 
+RUN apt-get update -y \
+  && apt-get upgrade -y \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
-# Copy ALL node_modules from builder (includes all dependencies)
-COPY --from=builder /app/node_modules ./node_modules
+COPY package*.json ./
+COPY shared/package.json ./shared/package.json
+COPY apps/processor/package*.json ./apps/processor/
 
-# Remove the workspace symlink for shared
-RUN rm -rf ./node_modules/@null-void/shared
+RUN npm ci --omit=dev --workspace=processor --workspace=@null-void/shared \
+  && rm -rf "$(npm root -g)/npm" /usr/local/bin/npm /usr/local/bin/npx
 
-# Copy the actual built shared package to replace the symlink
-COPY --from=builder /app/shared/package.json ./node_modules/@null-void/shared/package.json
-COPY --from=builder /app/shared/dist ./node_modules/@null-void/shared/dist
+COPY --from=builder /app/shared/dist ./shared/dist
 
 # Copy built processor
 COPY --from=builder /app/apps/processor/dist ./dist
-
-# Copy package.json for reference
-COPY --from=builder /app/apps/processor/package*.json ./
 
 USER node
 

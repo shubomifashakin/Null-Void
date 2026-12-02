@@ -14,6 +14,7 @@
   "license": "ISC",
   "dependencies": {
     "@null-void/shared": "*",
+    "@protobuf-ts/runtime": "^2.11.1",
     "bullmq": "^6.7.10",
     "dotenv": "^17.4.2",
     "ioredis": "^6.1.0",
