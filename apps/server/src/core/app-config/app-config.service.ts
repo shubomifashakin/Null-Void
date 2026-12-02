@@ -160,6 +160,24 @@ export class AppConfigService {
     }
   }
 
+  get LOG_LEVEL(): FnResult<string> {
+    try {
+      const level = this.config.get<string>('LOG_LEVEL');
+
+      return {
+        success: true,
+        data: level ? level.trim() : 'info',
+        error: null,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        error: makeError(error),
+      };
+    }
+  }
+
   get CACHE_REDIS_URL(): FnResult<string> {
     try {
       const baseUrl = this.config.getOrThrow<string>('CACHE_REDIS_URL');
@@ -220,22 +238,6 @@ export class AppConfigService {
       const environment = this.config.getOrThrow<string>('NODE_ENV');
 
       return { success: true, data: environment.trim(), error: null };
-    } catch (error) {
-      return {
-        success: false,
-        data: null,
-        error: makeError(error),
-      };
-    }
-  }
-
-  get METRICS_BEARER_TOKEN(): FnResult<string> {
-    try {
-      const metricsBearerToken = this.config.getOrThrow<string>(
-        'METRICS_BEARER_TOKEN',
-      );
-
-      return { success: true, data: metricsBearerToken.trim(), error: null };
     } catch (error) {
       return {
         success: false,

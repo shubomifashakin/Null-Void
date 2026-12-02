@@ -4,7 +4,6 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import cookieParser from 'cookie-parser';
-import { Logger } from 'nestjs-pino';
 import { PrismaKnownErrorFilter } from '../src/common/filters/prisma-known-error.filter';
 import { DatabaseService } from '../src/core/database/database.service';
 import { JwtService } from '@nestjs/jwt';
@@ -16,14 +15,6 @@ const mockJwtService = {
   signAsync: jest.fn(),
   decode: jest.fn(),
   verifyAsync: jest.fn(),
-};
-
-const myLoggerMock = {
-  log: jest.fn(),
-  error: jest.fn(),
-  warn: jest.fn(),
-  debug: jest.fn(),
-  logError: jest.fn(),
 };
 
 const myMailerServiceMock = {
@@ -54,8 +45,6 @@ describe('RoomsController (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(Logger)
-      .useValue(myLoggerMock)
       .overrideProvider(JwtService)
       .useValue(mockJwtService)
       .overrideModule(ThrottlerModule)
@@ -82,8 +71,6 @@ describe('RoomsController (e2e)', () => {
         forbidNonWhitelisted: true,
       }),
     );
-
-    app.useLogger(app.get(Logger));
 
     app.use(cookieParser());
     app.useGlobalFilters(new PrismaKnownErrorFilter());
