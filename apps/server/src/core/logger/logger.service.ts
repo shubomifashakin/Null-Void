@@ -121,6 +121,7 @@ export class AppLogger implements LoggerService {
       if (value instanceof Error) meta[key] = serializeError(value);
     }
 
+    // nosemgrep: semgrep.rules.structured-logging -- NestJS-to-Winston adapter preserves the supplied metadata.
     this.logger.log(nestToWinston[level], text, meta);
   }
 }
