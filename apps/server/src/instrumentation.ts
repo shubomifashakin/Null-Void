@@ -16,9 +16,12 @@ import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
 
+import { sampler } from './telemetry/sampler';
+
 export const sdk = new NodeSDK({
   serviceName: process.env.SERVICE_NAME,
   autoDetectResources: true,
+  sampler,
 
   logRecordProcessors: [
     new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() }),
