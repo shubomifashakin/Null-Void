@@ -20,8 +20,5 @@
   ],
   "keywords": [],
   "author": "Fashakin Olashubomi",
-  "license": "ISC",
-  "dependencies": {
-    "concurrently": "^9.2.1"
-  }
+  "license": "ISC"
 }
