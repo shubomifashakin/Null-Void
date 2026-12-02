@@ -1,13 +1,6 @@
 services:
   postgres:
     image: postgres:18.6
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
     security_opt:
       - no-new-privileges:true
     container_name: null-void-postgres
@@ -27,28 +20,6 @@ services:
   null-void-1:
     image: 545plea/null-void-server:latest
     container_name: null-void-1
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
-        loki-pipeline-stages: |
-          - json:
-              expressions:
-                level: level_label
-                timestamp: timestamp
-                message: message
-                environment: environment
-                service: service
-          - labels:
-              level:
-              service:
-              environment:
-          - timestamp:
-              source: timestamp
-              format: "2006-01-02T15:04:05.000Z"
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -84,28 +55,6 @@ services:
   null-void-2:
     image: 545plea/null-void-server:latest
     container_name: null-void-2
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
-        loki-pipeline-stages: |
-          - json:
-              expressions:
-                level: level_label
-                timestamp: timestamp
-                message: message
-                environment: environment
-                service: service
-          - labels:
-              level:
-              service:
-              environment:
-          - timestamp:
-              source: timestamp
-              format: "2006-01-02T15:04:05.000Z"
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -141,28 +90,6 @@ services:
   null-void-queue-processor:
     image: 545plea/null-void-processor:latest
     container_name: null-void-queue-processor
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
-        loki-pipeline-stages: |
-          - json:
-              expressions:
-                level: level_label
-                timestamp: timestamp
-                message: message
-                environment: environment
-                service: service
-          - labels:
-              level:
-              service:
-              environment:
-          - timestamp:
-              source: timestamp
-              format: "2006-01-02T15:04:05.000Z"
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -185,13 +112,6 @@ services:
   cache-redis:
     image: redis:8.4
     container_name: null-void-cache-redis
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
     security_opt:
       - no-new-privileges:true
     networks:
@@ -210,13 +130,6 @@ services:
   queue-redis:
     image: redis:8.4
     container_name: null-void-queue-redis
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
-        loki-external-labels: "container={{.Name}}"
-        mode: non-blocking
-        max-buffer-size: 4m
     security_opt:
       - no-new-privileges:true
     networks:

@@ -1,0 +1,9 @@
+{
+  "name": "migrator",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "prisma": "^7.10.1"
+  }
+}

@@ -2,7 +2,10 @@ FROM node:24-slim AS builder
 
 WORKDIR /app
 
-RUN apt-get update -y && apt-get install -y openssl wget && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -y \
+  && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends openssl wget \
+  && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
 
@@ -15,9 +18,9 @@ COPY apps/server/prisma.config.ts ./apps/server/
 COPY apps/server/proto ./apps/server/proto
 COPY apps/server/src ./apps/server/src
 
-RUN npm install
+RUN npm ci --workspace=server --workspace=@null-void/shared
 
-RUN cd shared && npm run build
+RUN npm run build:shared
 
 WORKDIR /app/apps/server
 RUN npx prisma generate
@@ -28,23 +31,22 @@ FROM node:24-slim
 
 WORKDIR /app
 
-RUN apt-get update -y && apt-get install -y openssl wget && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -y \
+  && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends wget \
+  && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
 COPY apps/server/package*.json ./apps/server/
+COPY shared/package*.json ./shared/
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --workspace=server --workspace=@null-void/shared \
+  && rm -rf "$(npm root -g)/npm" /usr/local/bin/npm /usr/local/bin/npx
 
-COPY --from=builder /app/shared/package.json ./node_modules/@null-void/shared/package.json
-COPY --from=builder /app/shared/dist ./node_modules/@null-void/shared/dist
+COPY --from=builder /app/shared/dist ./shared/dist
 
+# Copy built server
 COPY --from=builder /app/apps/server/dist ./dist
-
-COPY --from=builder /app/apps/server/prisma ./prisma
-
-COPY --from=builder /app/apps/server/prisma.config.ts ./prisma.config.ts
-
-COPY --from=builder /app/apps/server/package*.json ./
 
 USER node
 
