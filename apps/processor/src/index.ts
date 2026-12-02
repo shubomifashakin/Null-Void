@@ -1,4 +1,7 @@
+import { sdk } from "./instrumentation";
+
 import { Worker, Job, MetricsTime, ConnectionOptions } from "bullmq";
+import { BullMQOtel } from "bullmq-otel";
 import { v4 as uuid } from "uuid";
 
 import pgClient from "./lib/pg";
@@ -80,6 +83,12 @@ const worker = new Worker(
     removeOnComplete: { count: 0 },
     removeOnFail: { count: 20 },
     metrics: { maxDataPoints: MetricsTime.ONE_HOUR },
+    telemetry: new BullMQOtel({
+      enableMetrics: true,
+      meterName: IDLE_SNAPSHOT_QUEUE,
+      tracerName: IDLE_SNAPSHOT_QUEUE,
+      version: "1.0.0",
+    }),
     autorun: true,
     concurrency: 5,
     limiter: {
@@ -174,18 +183,40 @@ worker.on("error", (error) => {
   logger.error({ message: "Worker error", error });
 });
 
-async function handleShutdown(signal: string) {
-  logger.info({ message: `Received ${signal}, shutting down server` });
-  await worker.close();
-  await pgClient.end();
-  logger.flush();
-  process.exit(0);
+let shutdownPromise: Promise<void> | undefined;
+
+function handleShutdown(signal: NodeJS.Signals): Promise<void> {
+  if (shutdownPromise) return shutdownPromise;
+
+  shutdownPromise = (async () => {
+    logger.info({ message: `Received ${signal}, shutting down processor` });
+
+    let exitCode = 0;
+
+    const closeResource = async (
+      resource: string,
+      close: () => Promise<unknown>,
+    ) => {
+      try {
+        await close();
+      } catch (error) {
+        exitCode = 1;
+        logger.error({ message: `Failed to close ${resource}`, error });
+      }
+    };
+
+    await closeResource("BullMQ worker", () => worker.close());
+    await closeResource("Redis connection", () => connection.quit());
+    await closeResource("Postgres pool", () => pgClient.end());
+    await closeResource("OpenTelemetry SDK", () => sdk.shutdown());
+
+    await new Promise<void>((resolve) => logger.flush(() => resolve()));
+    process.exit(exitCode);
+  })();
+
+  return shutdownPromise;
 }
 
-process.on("SIGINT", async () => {
-  await handleShutdown("SIGINT");
-});
+process.once("SIGINT", () => void handleShutdown("SIGINT"));
 
-process.on("SIGTERM", async () => {
-  await handleShutdown("SIGTERM");
-});
+process.once("SIGTERM", () => void handleShutdown("SIGTERM"));
