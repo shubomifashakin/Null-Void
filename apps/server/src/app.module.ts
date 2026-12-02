@@ -1,13 +1,13 @@
 import { Request } from 'express';
-import { Module, RequestMethod } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { LoggerModule } from 'nestjs-pino';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { MailerModule } from './core/mailer/mailer.module';
+import { LoggerModule } from './core/logger/logger.module';
 import { CacheRedisModule } from './core/cache-redis/cache-redis.module';
 import { QueueRedisModule } from './core/queue-redis/queue-redis.module';
 import { DatabaseModule } from './core/database/database.module';
@@ -18,7 +18,6 @@ import { CacheRedisService } from './core/cache-redis/cache-redis.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { HealthModule } from './modules/health/health.module';
-import { MetricsModule } from './modules/metrics/metrics.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
 
 import { validateConfig } from './common/utils';
@@ -36,65 +35,7 @@ import { DEFAULT_JWT_ALG } from './common/constants';
       },
     }),
     AppConfigModule,
-    LoggerModule.forRoot({
-      pinoHttp: {
-        messageKey: 'message',
-        mixin(_context, level, logger) {
-          return { level_label: logger.levels.labels[level] };
-        },
-        errorKey: 'error',
-        level: process.env.LOG_LEVEL! || 'info',
-        base: {
-          service: process.env.SERVICE_NAME!,
-          environment: process.env.NODE_ENV!,
-        },
-        timestamp: () => `,"time":"${new Date(Date.now()).toISOString()}"`,
-        ...(process.env.NODE_ENV !== 'production' && {
-          transport: {
-            targets: [{ target: 'pino-pretty' }],
-          },
-        }),
-        redact: {
-          paths: [
-            'req.headers.authorization',
-            'req.headers.cookie',
-            'req.query.token',
-            'req.cookies',
-            'req.cookies.*',
-            'req.body',
-            'password',
-            '*.*.password',
-            '*.password',
-            'email',
-            '**.email',
-            '**[*].email',
-            '**[*].*email',
-            '**.password',
-            '**[*].password',
-            '**[*].*password',
-            'secret',
-            'apiKey',
-          ],
-          remove: true,
-        },
-        genReqId: (req: Request) => {
-          return (
-            req?.requestId ||
-            req.headers['x-request-id'] ||
-            req.headers['X-Request-Id'] ||
-            Date.now().toString()
-          );
-        },
-        autoLogging: {
-          ignore: (req) => ['/health', '/metrics'].includes(req.url ?? ''),
-        },
-      },
-      assignResponse: false,
-      exclude: [
-        { path: '/health', method: RequestMethod.GET },
-        { path: '/metrics', method: RequestMethod.GET },
-      ],
-    }),
+    LoggerModule,
     JwtModule.registerAsync({
       global: true,
       imports: [AppConfigModule],
@@ -173,7 +114,6 @@ import { DEFAULT_JWT_ALG } from './common/constants';
       },
     }),
     RoomsModule,
-    MetricsModule,
     DatabaseModule,
     MailerModule,
     AccountsModule,

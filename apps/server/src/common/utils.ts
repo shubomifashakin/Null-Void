@@ -1,4 +1,10 @@
-import { IsString, IsUrl, IsNotEmpty, validateSync } from 'class-validator';
+import {
+  IsString,
+  IsUrl,
+  IsNotEmpty,
+  validateSync,
+  IsIn,
+} from 'class-validator';
 
 export function makeBlacklistedKey(token: string): string {
   return `blacklist:${token}`;
@@ -35,6 +41,9 @@ class EnvConfig {
   @IsNotEmpty()
   LOCK_TTL: string;
 
+  @IsIn(['info', 'debug', 'warn', 'error'])
+  LOG_LEVEL: string;
+
   @IsString()
   @IsNotEmpty()
   JWT_PRIVATE_KEY_BASE64: string;
@@ -62,10 +71,6 @@ class EnvConfig {
   @IsString()
   @IsNotEmpty()
   GOOGLE_CLIENT_SECRET: string;
-
-  @IsString()
-  @IsNotEmpty()
-  LOG_LEVEL: string;
 
   @IsString()
   @IsNotEmpty()

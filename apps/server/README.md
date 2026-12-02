@@ -23,7 +23,6 @@ server/
 │ │ ├── accounts/ # Account management logic
 │ │ ├── auth/ # Authentication logic
 │ │ ├── health/ # Health check endpoints
-│ │ ├── metrics/ # Metrics endpoints
 │ │ └── rooms/ # Room management logic
 │ ├── types/ # TypeScript type definitions
 │ ├── app.module.ts # Application and module entry points

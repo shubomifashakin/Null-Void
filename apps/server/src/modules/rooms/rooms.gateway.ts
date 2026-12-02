@@ -33,6 +33,7 @@ import {
 import { RoomInfoPipe } from './pipes/room-info.pipe';
 import { DrawEventValidationPipe } from './pipes/draw-event-validation.pipe';
 import { UpdateRoomDto } from './dtos/update-room.dto';
+
 @WebSocketGateway({
   namespace: 'rooms',
   pingTimeout: 15000,

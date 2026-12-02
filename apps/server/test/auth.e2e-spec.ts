@@ -7,7 +7,6 @@ import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../src/core/database/database.service';
 import { PrismaKnownErrorFilter } from '../src/common/filters/prisma-known-error.filter';
 import cookieParser from 'cookie-parser';
-import { Logger } from 'nestjs-pino';
 import { CacheRedisService } from '../src/core/cache-redis/cache-redis.service';
 import { makeOauthStateKey } from '../src/common/utils';
 
@@ -18,14 +17,6 @@ const mockJwtService = {
   signAsync: jest.fn(),
   decode: jest.fn(),
   verify: jest.fn(),
-};
-
-const myLoggerMock = {
-  log: jest.fn(),
-  error: jest.fn(),
-  warn: jest.fn(),
-  debug: jest.fn(),
-  logError: jest.fn(),
 };
 
 const testEmail = 'test-auth@example.com';
@@ -44,8 +35,6 @@ describe('AuthController (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(Logger)
-      .useValue(myLoggerMock)
       .overrideProvider(JwtService)
       .useValue(mockJwtService)
       .compile();
@@ -60,8 +49,6 @@ describe('AuthController (e2e)', () => {
         forbidNonWhitelisted: true,
       }),
     );
-
-    app.useLogger(app.get(Logger));
 
     app.use(cookieParser());
     app.useGlobalFilters(new PrismaKnownErrorFilter());

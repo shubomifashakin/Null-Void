@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { BullMQOtel } from 'bullmq-otel';
 
 import { RoomsService } from './rooms.service';
 import { RoomsGateway } from './rooms.gateway';
@@ -14,7 +15,6 @@ import { MailerModule } from '../../core/mailer/mailer.module';
 import { DatabaseModule } from '../../core/database/database.module';
 import { AppConfigModule } from '../../core/app-config/app-config.module';
 import { QueueRedisModule } from '../../core/queue-redis/queue-redis.module';
-import { PrometheusModule } from '../../core/prometheus/prometheus.module';
 
 @Module({
   controllers: [RoomsController],
@@ -24,9 +24,14 @@ import { PrometheusModule } from '../../core/prometheus/prometheus.module';
     DatabaseModule,
     MailerModule,
     AppConfigModule,
-    PrometheusModule,
     BullModule.registerQueue({
       name: IDLE_SNAPSHOT_QUEUE,
+      telemetry: new BullMQOtel({
+        enableMetrics: true,
+        meterName: IDLE_SNAPSHOT_QUEUE,
+        tracerName: IDLE_SNAPSHOT_QUEUE,
+        version: '1.0.0',
+      }),
     }),
   ],
   providers: [
