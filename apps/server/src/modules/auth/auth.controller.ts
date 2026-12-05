@@ -18,9 +18,11 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 
+import { v4 as uuid } from 'uuid';
+
 import { AuthService } from './auth.service';
 
-import { MESSAGES, TOKEN } from '../../common/constants';
+import { MESSAGES, STICKY_COOKIE, TOKEN } from '../../common/constants';
 import { AppConfigService } from '../../core/app-config/app-config.service';
 
 @Controller('auth')
@@ -99,6 +101,14 @@ export class AuthController {
       domain: this.configService.DOMAIN.data,
     });
 
+    res.cookie(STICKY_COOKIE, uuid(), {
+      httpOnly: true,
+      sameSite: 'none',
+      secure: true,
+      maxAge: TOKEN.REFRESH.EXPIRATION_MS,
+      domain: this.configService.DOMAIN.data,
+    });
+
     res.redirect(302, `${this.configService.FRONTEND_URL.data}/dashboard`);
   }
 
@@ -137,6 +147,13 @@ export class AuthController {
       sameSite: 'none',
     });
 
+    res.clearCookie(STICKY_COOKIE, {
+      domain: this.configService.DOMAIN.data,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+    });
+
     return { message: 'success' };
   }
 
@@ -155,6 +172,8 @@ export class AuthController {
   ) {
     const refreshToken = req.cookies[TOKEN.REFRESH.TYPE] as string;
     const tokens = await this.authService.refresh(refreshToken);
+    const stickyId =
+      (req.cookies[STICKY_COOKIE] as string | undefined) ?? uuid();
 
     if (!this.configService.DOMAIN.success) {
       const message = this.configService.DOMAIN.error;
@@ -165,6 +184,14 @@ export class AuthController {
       });
       throw new InternalServerErrorException(MESSAGES.INTERNAL_SERVER_ERROR);
     }
+
+    res.cookie(STICKY_COOKIE, stickyId, {
+      httpOnly: true,
+      sameSite: 'none',
+      secure: true,
+      maxAge: TOKEN.REFRESH.EXPIRATION_MS,
+      domain: this.configService.DOMAIN.data,
+    });
 
     res.cookie(TOKEN.ACCESS.TYPE, tokens.accessToken, {
       httpOnly: true,

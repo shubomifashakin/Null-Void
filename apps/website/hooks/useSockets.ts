@@ -18,6 +18,8 @@ export function useSockets() {
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,
+        tryAllTransports: true,
+        transports: ["websocket", "polling"],
       },
     );
 

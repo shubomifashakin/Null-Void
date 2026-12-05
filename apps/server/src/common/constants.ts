@@ -20,6 +20,8 @@ export const SECONDS_20_MS = SECONDS_20 * 1000;
 
 export const DEFAULT_JWT_ALG: Algorithm = 'RS256';
 
+export const STICKY_COOKIE = 'lb_sticky' as const;
+
 export const TOKEN = {
   ACCESS: {
     TYPE: 'access_token' as const,
