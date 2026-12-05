@@ -5,7 +5,6 @@ on:
     branches:
       - main
     paths:
-      - "apps/processor/**"
       - "apps/server/**"
       - "shared/**"
       - "package.json"
@@ -30,17 +29,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Processor Image
-        uses: docker/build-push-action@v6.18.0
-        with:
-          context: .
-          file: apps/processor/Dockerfile
-          push: false
-          load: true
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:${{ github.sha }}, ${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:latest
-          cache-from: type=registry,ref=${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:buildcache
-          cache-to: type=registry,ref=${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:buildcache,mode=max,push=true
-
       - name: Build migration image
         uses: docker/build-push-action@v6.18.0
         with:
@@ -62,16 +50,6 @@ jobs:
           tags: ${{ vars.DOCKERHUB_USERNAME }}/null-void-server:${{ github.sha }}, ${{ vars.DOCKERHUB_USERNAME }}/null-void-server:latest
           cache-from: type=registry,ref=${{ vars.DOCKERHUB_USERNAME }}/null-void-server:buildcache
           cache-to: type=registry,ref=${{ vars.DOCKERHUB_USERNAME }}/null-void-server:buildcache,mode=max,push=true
-
-      - name: Processor Image Scanning
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          exit-code: 1
-          severity: "CRITICAL,HIGH"
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:${{ github.sha }}
-          scan-type: "image"
-          ignore-unfixed: true
-          format: table
 
       - name: Server Image Scanning
         uses: aquasecurity/trivy-action@v0.36.0
@@ -95,8 +73,6 @@ jobs:
 
       - name: Push Docker Images
         run: |
-          docker push ${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:${{ github.sha }}
-          docker push ${{ vars.DOCKERHUB_USERNAME }}/null-void-processor:latest
           docker push ${{ vars.DOCKERHUB_USERNAME }}/null-void-server:${{ github.sha }}
           docker push ${{ vars.DOCKERHUB_USERNAME }}/null-void-server:latest
           docker push ${{ vars.DOCKERHUB_USERNAME }}/null-void-migrate:${{ github.sha }}
@@ -162,13 +138,12 @@ jobs:
           REMOTE_USER: ${{ secrets.REMOTE_USER }}
           CURRENT_SHA: ${{ github.sha }}
           SERVER_DOPPLER_TOKEN: ${{ secrets.SERVER_DOPPLER_TOKEN }}
-          PROCESSOR_DOPPLER_TOKEN: ${{ secrets.PROCESSOR_DOPPLER_TOKEN }}
           POSTGRES_DOPPLER_TOKEN: ${{ secrets.POSTGRES_DOPPLER_TOKEN }}
           DOCKER_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
         run: |
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.REMOTE_USER }}@${{ secrets.HOSTNAME }} \
-            "REMOTE_USER='$REMOTE_USER' CURRENT_SHA='$CURRENT_SHA' SERVER_DOPPLER_TOKEN='$SERVER_DOPPLER_TOKEN' PROCESSOR_DOPPLER_TOKEN='$PROCESSOR_DOPPLER_TOKEN' DOCKER_USERNAME='$DOCKER_USERNAME' POSTGRES_DOPPLER_TOKEN='$POSTGRES_DOPPLER_TOKEN' bash -s" < ./scripts/actions/deploy.sh
+            "REMOTE_USER='$REMOTE_USER' CURRENT_SHA='$CURRENT_SHA' SERVER_DOPPLER_TOKEN='$SERVER_DOPPLER_TOKEN' DOCKER_USERNAME='$DOCKER_USERNAME' POSTGRES_DOPPLER_TOKEN='$POSTGRES_DOPPLER_TOKEN' bash -s" < ./scripts/actions/deploy.sh
 
   notify:
     name: Notify Discord

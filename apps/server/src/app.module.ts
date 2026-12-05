@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
+import { BullMQOtel } from 'bullmq-otel';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { MailerModule } from './core/mailer/mailer.module';
@@ -19,6 +20,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { HealthModule } from './modules/health/health.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
+import { SnapshotsModule } from './modules/snapshots/snapshots.module';
 
 import { validateConfig } from './common/utils';
 import { DEFAULT_JWT_ALG } from './common/constants';
@@ -65,7 +67,7 @@ import { DEFAULT_JWT_ALG } from './common/constants';
         return {
           connection: {
             connectionName: 'bull',
-            maxRetriesPerRequest: 2,
+            maxRetriesPerRequest: 3,
             url: configService.QUEUE_REDIS_URL.data!,
           },
           defaultJobOptions: {
@@ -78,6 +80,12 @@ import { DEFAULT_JWT_ALG } from './common/constants';
               type: 'exponential',
             },
           },
+          telemetry: new BullMQOtel({
+            enableMetrics: true,
+            meterName: 'bullmq',
+            tracerName: 'bullmq',
+            version: '1.0.0',
+          }),
         };
       },
     }),
@@ -114,6 +122,7 @@ import { DEFAULT_JWT_ALG } from './common/constants';
       },
     }),
     RoomsModule,
+    SnapshotsModule,
     DatabaseModule,
     MailerModule,
     AccountsModule,

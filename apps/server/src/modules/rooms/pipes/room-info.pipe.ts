@@ -8,7 +8,6 @@ import { UpdateRoomDto } from '../dtos/update-room.dto';
 @Injectable()
 export class RoomInfoPipe implements PipeTransform {
   async transform(value: any, metadata: ArgumentMetadata) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (!value) {
       throw new Error('Room info must not be empty');
     }

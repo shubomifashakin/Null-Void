@@ -7,7 +7,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { RoomsService } from './rooms.service';
 import { RoomsGateway } from './rooms.gateway';
 import { RoomsController } from './rooms.controller';
-import { BinaryEncodingService } from './encoding.service';
+import { BinaryEncodingService } from '../../core/binary-encoding/binary-encoding.service';
 import { RoomsGatewayService } from './rooms-gateway.service';
 
 import { generateInviteMail, makeRoomCacheKey } from './utils/fns';
