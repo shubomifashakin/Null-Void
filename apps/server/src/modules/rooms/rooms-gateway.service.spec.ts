@@ -9,7 +9,7 @@ import { Server, Socket } from 'socket.io';
 import { RoomsService } from './rooms.service';
 import { RoomsGateway } from './rooms.gateway';
 import { RoomsController } from './rooms.controller';
-import { BinaryEncodingService } from './encoding.service';
+import { BinaryEncodingService } from '../../core/binary-encoding/binary-encoding.service';
 import { RoomsGatewayService } from './rooms-gateway.service';
 
 import { CacheRedisModule } from '../../core/cache-redis/cache-redis.module';
@@ -87,6 +87,7 @@ const mockQueueRedisService = {
   hSetInCache: jest.fn(),
   hDeleteFromCache: jest.fn(),
   hGetAllFromCache: jest.fn(),
+  hDeleteFieldsFromCache: jest.fn(),
   hLenFromCache: jest.fn(),
   getFromCacheNoParse: jest.fn(),
   setInCacheNoStringify: jest.fn(),
@@ -404,6 +405,11 @@ describe('RoomsGatewayService', () => {
         data: null,
         error: null,
       });
+      mockQueueRedisService.hDeleteFieldsFromCache.mockResolvedValue({
+        success: true,
+        data: null,
+        error: null,
+      });
 
       mockDatabaseService.snapshots.create.mockResolvedValue(true);
 
@@ -424,7 +430,16 @@ describe('RoomsGatewayService', () => {
       expect(mockQueueRedisService.setInCache).toHaveBeenCalledTimes(1);
       expect(mockQueueRedisService.hGetAllFromCache).toHaveBeenCalled();
       expect(mockQueueRedisService.getFromCacheNoParse).toHaveBeenCalled();
-      expect(mockQueueRedisService.deleteFromCache).toHaveBeenCalledTimes(2);
+      // only the snapshotted events are cleared, never the whole hash, so draws
+      // that land mid-snapshot stay pending; the one remaining DEL is the lock
+      expect(mockQueueRedisService.hDeleteFieldsFromCache).toHaveBeenCalledWith(
+        roomDrawEvents,
+        [drawEvent.id],
+      );
+      expect(mockQueueRedisService.deleteFromCache).toHaveBeenCalledTimes(1);
+      expect(mockQueueRedisService.deleteFromCache).not.toHaveBeenCalledWith(
+        roomDrawEvents,
+      );
       expect(mockBinaryService.decode).toHaveBeenCalled();
       expect(mockBinaryService.decode).toHaveBeenCalledWith('decoded');
       expect(mockBinaryService.encode).toHaveBeenCalled();
