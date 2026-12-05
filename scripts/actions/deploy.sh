@@ -6,10 +6,9 @@ PROJECT_DIR="/home/${REMOTE_USER}/projects/null-void"
 SHA_FILE="$PROJECT_DIR/.last_deployment_sha"
 SERVER_ENV_FILE="$PROJECT_DIR/.env.server"
 DB_ENV_FILE="$PROJECT_DIR/.env.postgres"
-PROCESSOR_ENV_FILE="$PROJECT_DIR/.env.processor"
 BACKUP_DIR="$PROJECT_DIR/backup"
 
-trap "rm -f $SERVER_ENV_FILE $PROCESSOR_ENV_FILE $DB_ENV_FILE" EXIT
+trap "rm -f $SERVER_ENV_FILE $DB_ENV_FILE" EXIT
 
 echo "Generating .env from doppler"
 doppler secrets download \
@@ -20,17 +19,6 @@ doppler secrets download \
 
 if [ $? -ne 0 ]; then
     echo "Failed to pull server secrets from doppler"
-    exit 1
-fi
-
-doppler secrets download \
-  --token "$PROCESSOR_DOPPLER_TOKEN" \
-  --format env \
-  --no-file \
-  > "$PROCESSOR_ENV_FILE"
-
-if [ $? -ne 0 ]; then
-    echo "Failed to pull processor secrets from doppler"
     exit 1
 fi
 
@@ -46,7 +34,6 @@ if [ $? -ne 0 ]; then
 fi
 
 chmod 600 "$SERVER_ENV_FILE"
-chmod 600 "$PROCESSOR_ENV_FILE"
 chmod 600 "$DB_ENV_FILE"
 
 cd $PROJECT_DIR
@@ -56,7 +43,8 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-docker compose up --pull always -d --force-recreate --wait --wait-timeout=90
+# --remove-orphans stops containers whose service was removed from the compose file
+docker compose up --pull always -d --force-recreate --remove-orphans --wait --wait-timeout=90
 
 PULL_EXIT_CODE=$?
 
@@ -108,7 +96,6 @@ echo "Pinning image tags to last deployment sha"
 LAST_DEPLOYED_SHA=$(cat "$BACKUP_DIR/.last_deployment_sha")
 
 sed -i "s|${DOCKER_USERNAME}/null-void-server:latest|${DOCKER_USERNAME}/null-void-server:${LAST_DEPLOYED_SHA}|g" "$PROJECT_DIR/docker-compose.yml"
-sed -i "s|${DOCKER_USERNAME}/null-void-processor:latest|${DOCKER_USERNAME}/null-void-processor:${LAST_DEPLOYED_SHA}|g" "$PROJECT_DIR/docker-compose.yml"
    
 echo "starting services with pinned image tags"
 docker compose up -d --pull always --force-recreate --wait --wait-timeout=90

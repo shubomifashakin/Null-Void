@@ -91,30 +91,6 @@ services:
     env_file:
       - .env.server
 
-  null-void-queue-processor:
-    image: 545plea/null-void-processor:latest
-    container_name: null-void-queue-processor
-    labels:
-      alloy.logs: "drop"
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp
-    mem_limit: 256m
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-      cache-redis:
-        condition: service_healthy
-      queue-redis:
-        condition: service_healthy
-    networks:
-      - system_wide_network
-    env_file:
-      - .env.processor
-
   cache-redis:
     image: redis:8.4
     container_name: null-void-cache-redis
