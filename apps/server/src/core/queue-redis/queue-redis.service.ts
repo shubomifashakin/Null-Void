@@ -256,6 +256,25 @@ export class QueueRedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async hDeleteFieldsFromCache(
+    key: string,
+    fields: string[],
+  ): Promise<FnResult<null>> {
+    try {
+      if (fields.length) {
+        await this.client.hDel(key, fields);
+      }
+
+      return { success: true, data: null, error: null };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        error: makeError(error),
+      };
+    }
+  }
+
   async hLenFromCache(key: string): Promise<FnResult<number>> {
     try {
       const data = await this.client.hLen(key);

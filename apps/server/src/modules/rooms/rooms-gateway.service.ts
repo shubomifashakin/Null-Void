@@ -26,7 +26,7 @@ import { PromoteDto } from './dtos/promote.dto';
 import { MouseMoveDto } from './dtos/mouse-move.dto';
 import { UpdateRoomDto } from './dtos/update-room.dto';
 
-import { BinaryEncodingService } from './encoding.service';
+import { BinaryEncodingService } from '../../core/binary-encoding/binary-encoding.service';
 
 import {
   IDLE_SNAPSHOT_QUEUE,
@@ -275,8 +275,14 @@ export class RoomsGatewayService {
           },
         });
 
+        // only remove the events that went into this snapshot.
+        // draw events that came in after the pending events have been read
+        // stay pending until the next batch
         const deletedPendingEventsFromCache =
-          await this.queueRedisService.deleteFromCache(roomDrawEventsCacheKey);
+          await this.queueRedisService.hDeleteFieldsFromCache(
+            roomDrawEventsCacheKey,
+            Object.keys(allPendingDrawEvents.data),
+          );
 
         if (!deletedPendingEventsFromCache.success) {
           markSpanError(span, deletedPendingEventsFromCache.error);

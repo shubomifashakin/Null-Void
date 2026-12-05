@@ -14,6 +14,7 @@ import { AppLogger } from './core/logger/logger.service';
 import { AppConfigService } from './core/app-config/app-config.service';
 import { QueueRedisService } from './core/queue-redis/queue-redis.service';
 import { RedisIoAdapter } from './core/redis-io-adapter/redis-io-adapter';
+import { IdleSnapshotsWorker } from './modules/snapshots/idle-snapshots.worker';
 
 import { PrismaKnownErrorFilter } from './common/filters/prisma-known-error.filter';
 
@@ -77,6 +78,15 @@ async function bootstrap() {
       const logger = new Logger('Shutdown');
 
       logger.log({ message: 'Shutting down', signal });
+
+      try {
+        await app.get(IdleSnapshotsWorker).worker.close();
+      } catch (error) {
+        logger.error({
+          message: 'Failed to close the idle snapshots worker',
+          error: makeError(error),
+        });
+      }
 
       try {
         await app.close();

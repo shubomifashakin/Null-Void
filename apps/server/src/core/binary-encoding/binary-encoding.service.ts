@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { DrawEvent, DrawEventList } from '../../core/protos/draw_event';
+import { DrawEvent, DrawEventList } from '../protos/draw_event';
 
 import { FnResult, makeError } from '../../types/fnResult';
 
