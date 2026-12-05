@@ -10,7 +10,7 @@ import { AppConfigModule } from '../../core/app-config/app-config.module';
 import { CacheRedisModule } from '../../core/cache-redis/cache-redis.module';
 import { DatabaseModule } from '../../core/database/database.module';
 import { AppConfigService } from '../../core/app-config/app-config.service';
-import { TOKEN } from '../../common/constants';
+import { STICKY_COOKIE, TOKEN } from '../../common/constants';
 import { DatabaseService } from '../../core/database/database.service';
 import { CacheRedisService } from '../../core/cache-redis/cache-redis.service';
 import { QueueRedisModule } from '../../core/queue-redis/queue-redis.module';
@@ -77,6 +77,36 @@ const mockJwtService = {
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
+
+const stickyCookieOptions = {
+  httpOnly: true,
+  sameSite: 'none',
+  secure: true,
+  maxAge: TOKEN.REFRESH.EXPIRATION_MS,
+  domain: 'test-domain',
+};
+
+function mockSuccessfulRefresh() {
+  mockJwtService.verify.mockReturnValueOnce({
+    jti: 'test-refresh-tji',
+  });
+
+  mockDatabaseService.refreshToken.findUnique.mockResolvedValue({
+    user: {
+      id: 'test-user-id',
+      email: 'test-email@email.com',
+    },
+    expires_at: new Date(Date.now() * 10),
+  });
+
+  mockDatabaseService.refreshToken.delete.mockResolvedValue(null);
+
+  mockJwtService.signAsync
+    .mockResolvedValueOnce('test-access-token')
+    .mockResolvedValueOnce('test-refresh-token');
+
+  mockDatabaseService.refreshToken.create.mockResolvedValue(null);
+}
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -170,7 +200,12 @@ describe('AuthController', () => {
 
       await controller.callback(mockResponse, 'test-state', 'test-code');
 
-      expect(mockResponse.cookie).toHaveBeenCalledTimes(2);
+      expect(mockResponse.cookie).toHaveBeenCalledTimes(3);
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        STICKY_COOKIE,
+        expect.any(String),
+        stickyCookieOptions,
+      );
       expect(mockResponse.redirect).toHaveBeenCalledWith(
         302,
         expect.stringContaining('test-frontend-url' + '/dashboard'),
@@ -196,7 +231,13 @@ describe('AuthController', () => {
 
       const result = await controller.logout(mockRequest, mockResponse);
 
-      expect(mockResponse.clearCookie).toHaveBeenCalledTimes(2);
+      expect(mockResponse.clearCookie).toHaveBeenCalledTimes(3);
+      expect(mockResponse.clearCookie).toHaveBeenCalledWith(STICKY_COOKIE, {
+        domain: 'test-domain',
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+      });
       expect(result).toBeDefined();
       expect(result).toEqual({
         message: 'success',
@@ -218,42 +259,48 @@ describe('AuthController', () => {
 
       const result = await controller.logout(mockRequest, mockResponse);
 
-      expect(mockResponse.clearCookie).toHaveBeenCalledTimes(2);
+      expect(mockResponse.clearCookie).toHaveBeenCalledTimes(3);
       expect(result).toBeDefined();
       expect(result).toEqual({
         message: 'success',
       });
     });
 
-    it('should refresh the tokens', async () => {
-      mockJwtService.verify.mockReturnValueOnce({
-        jti: 'test-refresh-tji',
-      });
-
-      mockDatabaseService.refreshToken.findUnique.mockResolvedValue({
-        user: {
-          id: 'test-user-id',
-          email: 'test-email@email.com',
-        },
-        expires_at: new Date(Date.now() * 10),
-      });
-
-      mockDatabaseService.refreshToken.delete.mockResolvedValue(null);
-
-      mockJwtService.signAsync
-        .mockResolvedValueOnce('test-access-token')
-        .mockResolvedValueOnce('test-refresh-token');
-
-      mockDatabaseService.refreshToken.create.mockResolvedValue(null);
+    it('should refresh the tokens and issue a sticky cookie if missing', async () => {
+      mockSuccessfulRefresh();
 
       const result = await controller.refresh(mockRequest, mockResponse);
 
-      expect(mockResponse.cookie).toHaveBeenCalledTimes(2);
+      expect(mockResponse.cookie).toHaveBeenCalledTimes(3);
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        STICKY_COOKIE,
+        expect.any(String),
+        stickyCookieOptions,
+      );
 
       expect(result).toBeDefined();
       expect(result).toEqual({
         message: 'success',
       });
+    });
+
+    it('should keep the existing sticky cookie value on refresh', async () => {
+      mockSuccessfulRefresh();
+
+      const requestWithSticky = {
+        cookies: {
+          ...mockRequest.cookies,
+          [STICKY_COOKIE]: 'existing-sticky-id',
+        },
+      } as unknown as jest.Mocked<Request>;
+
+      await controller.refresh(requestWithSticky, mockResponse);
+
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        STICKY_COOKIE,
+        'existing-sticky-id',
+        stickyCookieOptions,
+      );
     });
   });
 
