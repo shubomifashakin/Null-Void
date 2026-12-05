@@ -20,6 +20,8 @@ services:
   null-void-1:
     image: 545plea/null-void-server:latest
     container_name: null-void-1
+    labels:
+      alloy.logs: "drop"
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -55,6 +57,8 @@ services:
   null-void-2:
     image: 545plea/null-void-server:latest
     container_name: null-void-2
+    labels:
+      alloy.logs: "drop" # app ships logs via otlp
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -90,6 +94,8 @@ services:
   null-void-queue-processor:
     image: 545plea/null-void-processor:latest
     container_name: null-void-queue-processor
+    labels:
+      alloy.logs: "drop"
     security_opt:
       - no-new-privileges:true
     read_only: true
